@@ -143,7 +143,7 @@ def chip(d, x, y, s, color, panel=None):
 
 
 def glow(img, pt, color, radius, alpha):
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     x, y = pt
     for r in range(radius, 0, -2):
@@ -197,7 +197,7 @@ def art_kyiv(img, box, color):
                   fill=(238, 126, 38))
         d.polygon([(fx + 3, my + 4), (fx + 6, my + 4 - fh * 0.58), (fx + 9, my + 4)],
                   fill=(255, 216, 124))
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ds = ImageDraw.Draw(lay)
     for i in range(10):
         cx = mx + 54 + i * 6 - i * i * 0.35
@@ -219,7 +219,7 @@ def art_kyiv(img, box, color):
     tip = bez(1.0)
     d.polygon([(tip[0] + 1, tip[1] - 4), (tip[0] + 8, tip[1]),
                (tip[0] + 1, tip[1] + 4)], fill=(252, 174, 126))
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ds = ImageDraw.Draw(lay)
     ds.polygon([(x + 132, base), (x + 186, base - 128), (x + 202, base - 128)],
                fill=(150, 170, 200, 24))
@@ -234,239 +234,322 @@ def art_kyiv(img, box, color):
     d.line((x, base + 1, x + w, base + 1), fill=(44, 50, 60))
 
 
-def art_atom(img, box, color):
+def _sky(d, box, top, bot):
     x, y, w, h = box
-    for i in range(3):
+    for i in range(h):
+        t = i / max(1, h - 1)
+        c = tuple(int(top[k] + (bot[k] - top[k]) * t) for k in range(3))
+        d.line((x, y + i, x + w - 1, y + i), fill=c)
+
+
+def art_atom(img, box, color):
+    d = ImageDraw.Draw(img)
+    x, y, w, h = box
+    _sky(d, box, (20, 26, 42), (9, 12, 19))
+    gy = y + h - 18
+    d.rectangle((x, gy, x + w - 1, y + h - 1), fill=(12, 17, 25))
+    d.line((x, gy, x + w - 1, gy), fill=(44, 56, 74))
+    cx, cy = x + w / 2, gy - 36
+    lcx, lcy = cx - x, cy - y
+    for ang in (0, 60, 120):
         lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         dl = ImageDraw.Draw(lay)
-        dl.ellipse((w / 2 - 16, h / 2 - 6, w / 2 + 16, h / 2 + 6),
-                   outline=color + (255,), width=2)
-        lay = lay.rotate(i * 60, center=(w / 2, h / 2), resample=Image.BICUBIC)
+        dl.ellipse((lcx - 38, lcy - 13, lcx + 38, lcy + 13),
+                   outline=color + (230,), width=2)
+        lay = lay.rotate(ang, center=(lcx, lcy), resample=Image.BICUBIC)
         img.alpha_composite(lay, (int(x), int(y)))
     d = ImageDraw.Draw(img)
-    d.ellipse((x + w / 2 - 4, y + h / 2 - 4, x + w / 2 + 4, y + h / 2 + 4),
-              fill=(255, 238, 190))
-    fy = y + h - 8
-    d.rectangle((x + 1, fy - 8, x + 11, fy), fill=(198, 60, 60))
-    d.rectangle((x + 5, fy - 8, x + 7, fy), fill=(245, 245, 245))
-    d.rectangle((x + 1, fy - 5, x + 11, fy - 3), fill=(245, 245, 245))
-    fx = x + w - 12
-    for i, c in enumerate([(38, 62, 160), (245, 245, 245), (200, 52, 58)]):
-        d.rectangle((fx + i * 4, fy - 8, fx + i * 4 + 4, fy), fill=c)
+    d.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=(255, 238, 190))
+    d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(255, 255, 255))
+    for i, fx in enumerate((x + 10, x + w - 22)):
+        d.line((fx, gy, fx, gy - 22), fill=(158, 168, 184), width=2)
+        d.rectangle((fx + 1, gy - 22, fx + 13, gy - 14),
+                    fill=(58, 96, 180) if i == 0 else (206, 64, 64))
+        d.rectangle((fx + 5, gy - 22, fx + 7, gy - 14), fill=(240, 240, 240))
+    for k in range(6):
+        d.ellipse((x + 14 + k * 16, gy + 5, x + 18 + k * 16, gy + 9),
+                  fill=(40, 54, 72))
 
 
 def art_church(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    bw = 22
-    bx = x + w / 2 - bw / 2
-    base = y + h - 2
-    d.rectangle((bx, y + 14, bx + bw, base), fill=(70, 78, 92))
-    d.polygon([(bx - 4, y + 14), (bx + bw / 2, y + 1), (bx + bw + 4, y + 14)],
-              fill=(92, 101, 116))
-    d.rectangle((bx + bw / 2 - 1, y - 7, bx + bw / 2 + 1, y + 1), fill=(186, 194, 204))
-    d.rectangle((bx + bw / 2 - 5, y - 4, bx + bw / 2 + 5, y - 2), fill=(186, 194, 204))
-    d.pieslice((bx + 5, base - 15, bx + 17, base), 180, 360, fill=(28, 32, 40))
-    d.rectangle((bx + 9, y + 20, bx + 12, y + 26), fill=(198, 166, 98))
-    for i, fx in enumerate([x + 4, x + w - 12]):
-        fh = 20 + i * 7
-        d.polygon([(fx, base), (fx + 4, base - fh), (fx + 8, base)], fill=(238, 122, 54))
-        d.polygon([(fx + 2, base), (fx + 4, base - fh * 0.55), (fx + 6, base)],
-                  fill=(255, 206, 118))
-        for k in range(3):
-            d.ellipse((fx + 1 + k, base - fh - 10 - k * 6, fx + 5 + k,
-                       base - fh - 4 - k * 6), fill=(88, 84, 80))
+    _sky(d, box, (30, 22, 28), (12, 11, 16))
+    gy = y + h - 16
+    d.rectangle((x, gy, x + w - 1, y + h - 1), fill=(14, 12, 14))
+    cx = x + w / 2
+    base = gy
+    d.rectangle((cx - 22, base - 38, cx + 22, base), fill=(64, 60, 70))
+    d.polygon([(cx - 26, base - 38), (cx, base - 56), (cx + 26, base - 38)],
+              fill=(88, 84, 96))
+    d.line((cx, base - 56, cx, base - 70), fill=(196, 204, 214), width=2)
+    d.line((cx - 6, base - 66, cx + 6, base - 66), fill=(196, 204, 214), width=2)
+    d.pieslice((cx - 8, base - 22, cx + 8, base - 2), 180, 360, fill=(26, 22, 28))
+    d.rectangle((cx - 8, base - 12, cx + 8, base), fill=(26, 22, 28))
+    for wx in (cx - 16, cx + 10):
+        d.rectangle((wx, base - 30, wx + 6, base - 22), fill=(198, 166, 98))
+    for i, fx in enumerate((x + 8, x + w - 18)):
+        fh = 16 + i * 5
+        d.polygon([(fx, base), (fx + 5, base - fh), (fx + 10, base)],
+                  fill=(236, 120, 48))
+        d.polygon([(fx + 2, base), (fx + 5, base - fh * 0.6), (fx + 8, base)],
+                  fill=(255, 212, 120))
+    for i in range(4):
+        d.ellipse((cx - 6 + i * 3, base - 64 - i * 7, cx + 2 + i * 3,
+                   base - 58 - i * 7), fill=(78, 74, 74))
 
 
 def art_tanker(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    sea = y + h - 5
-    for yy in range(sea - 2, y + h, 3):
-        d.line((x, yy, x + w, yy), fill=(30, 66, 96))
-    d.polygon([(x + 3, sea - 8), (x + w - 5, sea - 8), (x + w - 11, sea + 2),
-               (x + 9, sea + 2)], fill=(40, 48, 60))
-    d.rectangle((x + w - 32, sea - 19, x + w - 19, sea - 8), fill=(60, 70, 84))
-    d.rectangle((x + 11, sea - 12, x + 27, sea - 8), fill=(60, 70, 84))
+    _sky(d, box, (34, 22, 26), (12, 14, 20))
+    sea = y + h - 34
+    d.rectangle((x, sea, x + w - 1, y + h - 1), fill=(18, 42, 64))
+    for yy in range(sea + 4, y + h, 4):
+        d.line((x, yy, x + w - 1, yy), fill=(26, 58, 84))
+    d.polygon([(x + 6, sea - 2), (x + w - 8, sea - 2), (x + w - 16, sea + 6),
+               (x + 14, sea + 6)], fill=(44, 50, 62))
+    d.rectangle((x + w - 34, sea - 14, x + w - 22, sea - 2), fill=(64, 74, 88))
+    d.rectangle((x + 14, sea - 10, x + 30, sea - 2), fill=(64, 74, 88))
     fx = x + w / 2
-    glow(img, (fx, sea - 16), (255, 140, 52), 34, 70)
+    glow(img, (fx, sea - 12), (255, 140, 52), 30, 80)
     d = ImageDraw.Draw(img)
-    d.polygon([(fx - 10, sea - 8), (fx, sea - 33), (fx + 10, sea - 8)], fill=(232, 96, 44))
-    d.polygon([(fx - 4, sea - 8), (fx + 1, sea - 23), (fx + 6, sea - 8)],
-              fill=(255, 208, 108))
+    d.polygon([(fx - 9, sea - 2), (fx, sea - 26), (fx + 9, sea - 2)],
+              fill=(234, 98, 44))
+    d.polygon([(fx - 3, sea - 2), (fx + 1, sea - 18), (fx + 5, sea - 2)],
+              fill=(255, 212, 110))
     for i in range(4):
-        d.ellipse((fx - 7 + i * 3, sea - 44 - i * 8, fx + 2 + i * 3,
-                   sea - 37 - i * 8), fill=(76, 74, 74))
-    mx, my = x + 17, sea + 4
-    d.ellipse((mx - 5, my - 4, mx + 5, my + 3), fill=(92, 100, 112))
+        d.ellipse((fx - 6 + i * 3, sea - 34 - i * 8, fx + 2 + i * 3,
+                   sea - 27 - i * 8), fill=(78, 76, 76))
+    mx, my = x + 18, sea + 10
+    d.ellipse((mx - 6, my - 5, mx + 6, my + 5), fill=(74, 82, 96))
     for a in range(0, 360, 45):
-        d.line((mx + 5 * math.cos(math.radians(a)), my + 3 * math.sin(math.radians(a)),
-                mx + 9 * math.cos(math.radians(a)), my + 6 * math.sin(math.radians(a))),
-               fill=(124, 132, 144), width=1)
+        d.line((mx + 6 * math.cos(math.radians(a)),
+                my + 4 * math.sin(math.radians(a)),
+                mx + 10 * math.cos(math.radians(a)),
+                my + 7 * math.sin(math.radians(a))), fill=(120, 128, 142))
+    for i in range(3):
+        d.arc((x + 30 + i * 22, sea + 2, x + 52 + i * 22, sea + 10),
+              200, 340, fill=(52, 94, 130))
 
 
 def art_tents(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    gy = y + h - 14
-    d.rectangle((x, gy, x + w, y + h), fill=(28, 62, 90))
-    for i in range(5):
-        tx = x + 3 + i * 15
-        d.polygon([(tx, gy + 2), (tx + 7, gy - 15), (tx + 14, gy + 2)],
-                  fill=(198, 192, 178))
-        d.polygon([(tx + 5, gy + 2), (tx + 7, gy - 7), (tx + 9, gy + 2)],
-                  fill=(58, 56, 56))
-    for i, yy in enumerate(range(gy - 2, y + h, 4)):
-        off = (i * 7) % 14
-        for k in range(0, w, 26):
-            d.arc((x + k + off - 9, yy - 3, x + k + off + 9, yy + 3), 200, 340,
-                  fill=(100, 160, 202), width=1)
-    for i in range(11):
-        rx = x + 5 + i * 13
-        d.line((rx, y + 2 + (i % 3) * 6, rx - 3, y + 11 + (i % 3) * 6),
-               fill=(124, 164, 198))
+    _sky(d, box, (26, 30, 42), (12, 16, 24))
+    for cxx, cyy in [(x + 20, y + 16), (x + 62, y + 10), (x + 92, y + 20)]:
+        d.ellipse((cxx - 14, cyy - 6, cxx + 14, cyy + 8), fill=(46, 54, 70))
+    for i in range(14):
+        rx = x + 4 + (i * 8) % 100
+        ry = y + 22 + (i * 11) % 40
+        d.line((rx, ry, rx - 2, ry + 7), fill=(86, 112, 146))
+    gy = y + h - 22
+    d.rectangle((x, gy, x + w - 1, y + h - 1), fill=(24, 52, 78))
+    for i in range(3):
+        d.arc((x + 4 + i * 26, gy - 2, x + 30 + i * 26, gy + 8),
+              200, 340, fill=(72, 124, 168))
+    for i, tx in enumerate((x + 10, x + 44, x + 78)):
+        d.polygon([(tx, gy - 2), (tx + 13, gy - 24), (tx + 26, gy - 2)],
+                  fill=(204, 198, 184))
+        d.polygon([(tx + 9, gy - 2), (tx + 13, gy - 13), (tx + 17, gy - 2)],
+                  fill=(56, 54, 54))
+        d.line((tx, gy - 2, tx + 13, gy - 24), fill=(228, 222, 208))
+    for i in range(4):
+        d.line((x + 8 + i * 24, gy + 8, x + 26 + i * 24, gy + 8),
+               fill=(40, 74, 104))
 
 
 def art_chart(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    ax0, ay0 = x + 4, y + h - 5
-    ax1, ay1 = x + w - 4, y + 5
-    d.line((ax0, ay0, ax1, ay0), fill=(72, 82, 96))
-    d.line((ax0, ay0, ax0, ay1), fill=(72, 82, 96))
-    n = 6
+    _sky(d, box, (16, 22, 30), (12, 16, 22))
+    ax0, ay0 = x + 8, y + h - 12
+    ax1, ay1 = x + w - 8, y + 10
+    for i in range(1, 4):
+        yy = ay0 - (ay0 - ay1) * i / 4
+        d.line((ax0, yy, ax1, yy), fill=(30, 40, 52))
+    d.line((ax0, ay0, ax1, ay0), fill=(70, 82, 98))
+    d.line((ax0, ay0, ax0, ay1), fill=(70, 82, 98))
+    vals = [0.85, 0.72, 0.60, 0.48, 0.36, 0.22]
     pts = []
-    for i in range(n):
-        px = ax0 + (ax1 - ax0) * i / (n - 1)
-        py = ay1 + 6 + (ay0 - ay1 - 4) * (i / (n - 1)) ** 1.6
+    for i, v in enumerate(vals):
+        px = ax0 + (ax1 - ax0) * i / (len(vals) - 1)
+        py = ay0 - (ay0 - ay1 - 4) * v
         pts.append((px, py))
     d.line(pts, fill=color, width=2)
     for px, py in pts:
-        d.ellipse((px - 1.4, py - 1.4, px + 1.4, py + 1.4), fill=color)
+        d.ellipse((px - 2, py - 2, px + 2, py + 2), fill=color)
+    d.polygon([(ax1 - 2, pts[-1][1] - 2), (ax1 + 4, pts[-1][1] + 6),
+               (ax1 - 8, pts[-1][1] + 6)], fill=(236, 120, 90))
 
 
 def art_chip(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    s = 24
+    _sky(d, box, (16, 24, 30), (11, 16, 22))
     cx, cy = x + w / 2, y + h / 2 - 2
-    d.rounded_rectangle((cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), 3,
-                        fill=(42, 52, 66), outline=color, width=1)
-    d.rectangle((cx - 6, cy - 6, cx + 6, cy + 6), fill=color)
-    for i in range(3):
-        o = -6 + i * 6
-        d.line((cx - s / 2 - 3, cy + o, cx - s / 2, cy + o), fill=color)
-        d.line((cx + s / 2, cy + o, cx + s / 2 + 3, cy + o), fill=color)
-        d.line((cx + o, cy - s / 2 - 3, cx + o, cy - s / 2), fill=color)
-        d.line((cx + o, cy + s / 2, cx + o, cy + s / 2 + 3), fill=color)
+    s = 44
+    for i in range(4):
+        o = -18 + i * 12
+        d.line((cx - s / 2 - 14, cy + o, cx - s / 2, cy + o), fill=(48, 70, 88))
+        d.line((cx + s / 2, cy + o, cx + s / 2 + 14, cy + o), fill=(48, 70, 88))
+        d.line((cx + o, cy - s / 2 - 14, cx + o, cy - s / 2), fill=(48, 70, 88))
+        d.line((cx + o, cy + s / 2, cx + o, cy + s / 2 + 14), fill=(48, 70, 88))
+    d.rounded_rectangle((cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), 4,
+                        fill=(40, 50, 64), outline=color, width=2)
+    d.rectangle((cx - 12, cy - 12, cx + 12, cy + 12), fill=color)
+    d.line((cx - 12, cy, cx + 12, cy), fill=(16, 24, 30))
+    d.line((cx, cy - 12, cx, cy + 12), fill=(16, 24, 30))
+    for i in range(5):
+        o = -16 + i * 8
+        d.line((cx - s / 2 - 6, cy + o, cx - s / 2, cy + o), fill=color, width=2)
+        d.line((cx + s / 2, cy + o, cx + s / 2 + 6, cy + o), fill=color, width=2)
+        d.line((cx + o, cy - s / 2 - 6, cx + o, cy - s / 2), fill=color, width=2)
+        d.line((cx + o, cy + s / 2, cx + o, cy + s / 2 + 6), fill=color, width=2)
 
 
 def art_parliament(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
+    _sky(d, box, (24, 26, 36), (12, 14, 20))
+    base = y + h - 14
+    d.rectangle((x, base, x + w - 1, y + h - 1), fill=(20, 26, 34))
     cx = x + w / 2
-    base = y + h - 4
-    d.rectangle((cx - 17, base - 11, cx + 17, base), fill=(54, 62, 76))
-    d.pieslice((cx - 12, base - 24, cx + 12, base - 4), 180, 360, fill=(80, 90, 106))
-    d.line((cx, base - 24, cx, base - 31), fill=(154, 164, 180), width=2)
-    for i in range(9):
-        a = math.pi + i * math.pi / 8
-        px = cx + 17 * math.cos(a)
-        py = base - 2 + 6 * math.sin(a)
-        d.ellipse((px - 1.3, py - 1.3, px + 1.3, py + 1.3), fill=color)
+    for i in range(3):
+        d.rectangle((cx - 30 + i * 2, base - 4 + i * 4, cx + 30 - i * 2,
+                     base + i * 4), fill=(52, 58, 70))
+    d.rectangle((cx - 26, base - 30, cx + 26, base - 6), fill=(64, 70, 84))
+    for i in range(7):
+        px = cx - 24 + i * 8
+        d.line((px, base - 28, px, base - 8), fill=(40, 46, 58), width=2)
+    d.pieslice((cx - 20, base - 52, cx + 20, base - 14), 180, 360, fill=(82, 90, 106))
+    d.line((cx, base - 52, cx, base - 62), fill=(170, 180, 196), width=2)
+    d.rectangle((cx - 4, base - 62, cx + 5, base - 58), fill=(198, 166, 98))
     for i in range(5):
-        d.line((cx - 16 + i * 8, base - 11, cx - 16 + i * 8, base - 2),
-               fill=(40, 48, 60))
+        d.ellipse((cx - 18 + i * 8, base - 20, cx - 15 + i * 8, base - 17),
+                  fill=color)
 
 
 def art_gavel(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
+    _sky(d, box, (24, 22, 26), (12, 11, 14))
+    for i in range(5):
+        bx = x + 14 + i * 20
+        d.line((bx, y + 8, bx, y + h - 16), fill=(58, 64, 76), width=3)
+    d.line((x + 8, y + 14, x + w - 8, y + 14), fill=(58, 64, 76), width=3)
+    d.rounded_rectangle((x + 22, y + h - 24, x + 82, y + h - 14), 3,
+                        fill=(96, 78, 58))
     lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     dl = ImageDraw.Draw(lay)
-    dl.rounded_rectangle((13, 8, 25, 33), 2, fill=(150, 118, 82, 255))
-    dl.rounded_rectangle((7, 3, 31, 14), 3, fill=(180, 142, 98, 255))
-    dl.rectangle((15, 10, 23, 29), fill=(120, 92, 64, 255))
-    lay = lay.rotate(-28, center=(20, 20), resample=Image.BICUBIC)
+    dl.rounded_rectangle((w / 2 - 6, h / 2 - 14, w / 2 + 6, h / 2 + 16), 2,
+                         fill=(150, 118, 82, 255))
+    dl.rounded_rectangle((w / 2 - 14, h / 2 - 20, w / 2 + 14, h / 2 - 6), 3,
+                         fill=(180, 142, 98, 255))
+    lay = lay.rotate(-28, center=(w / 2, h / 2), resample=Image.BICUBIC)
     img.alpha_composite(lay, (int(x), int(y)))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((x + 5, y + h - 9, x + 33, y + h - 4), 2, fill=(98, 80, 60))
     for i in range(3):
-        d.arc((x + 28 + i * 3, y + 2 + i * 3, x + 38 + i * 3, y + 12 + i * 3),
+        d.arc((x + 66 + i * 4, y + 10 + i * 4, x + 80 + i * 4, y + 24 + i * 4),
               300, 60, fill=color)
 
 
 def art_walk(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    base = y + h - 6
-    d.rectangle((x + w - 13, base - 11, x + w - 2, base), fill=(58, 50, 44))
-    d.polygon([(x + w - 17, base - 11), (x + w - 7, base - 19), (x + w + 3, base - 11)],
-              fill=(78, 66, 56))
-    for i in range(3):
-        px = x + 7 + i * 11
-        hy = base - 21 + (i % 2) * 3
-        d.ellipse((px - 2.4, hy - 5, px + 2.4, hy), fill=(216, 198, 170))
-        d.line((px, hy, px - 2, hy + 10), fill=(216, 198, 170), width=2)
-        d.line((px - 2, hy + 10, px - 5, base), fill=(216, 198, 170), width=2)
-        d.line((px - 2, hy + 10, px + 2, base), fill=(216, 198, 170), width=2)
-        d.line((px, hy + 2, px + 3, hy + 8), fill=(216, 198, 170), width=2)
-    d.line((x + 2, base + 1, x + w - 15, base + 1), fill=(62, 58, 52))
+    _sky(d, box, (26, 30, 40), (14, 16, 22))
+    d.polygon([(x, y + h - 30), (x + 40, y + h - 52), (x + 80, y + h - 34),
+               (x + w, y + h - 50), (x + w, y + h), (x, y + h)],
+              fill=(24, 32, 42))
+    base = y + h - 18
+    d.rectangle((x, base, x + w - 1, y + h - 1), fill=(30, 26, 22))
+    d.polygon([(x + 10, base), (x + 40, base - 14), (x + 70, base - 14),
+               (x + w - 6, base)], fill=(60, 52, 42))
+    for i in range(4):
+        px = x + 16 + i * 18
+        hy = base - 30 + (i % 2) * 2
+        d.ellipse((px - 3, hy - 6, px + 3, hy), fill=(214, 196, 168))
+        d.line((px, hy, px - 2, hy + 11), fill=(214, 196, 168), width=3)
+        d.line((px - 2, hy + 11, px - 5, base), fill=(214, 196, 168), width=3)
+        d.line((px - 2, hy + 11, px + 3, base), fill=(214, 196, 168), width=3)
+        d.line((px, hy + 2, px + 5, hy + 8), fill=(214, 196, 168), width=2)
+        d.ellipse((px + 3, hy + 2, px + 9, hy + 8), fill=(150, 120, 88))
+    d.ellipse((x + w - 20, y + 10, x + w - 6, y + 24), fill=(236, 196, 120))
 
 
 def art_boat(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    sea = y + h - 11
-    for i, yy in enumerate(range(sea, y + h, 3)):
-        d.arc((x - 3 + (i % 3) * 12, yy - 2, x + 15 + (i % 3) * 12, yy + 4), 200, 340,
-              fill=(52, 94, 130), width=1)
-        d.arc((x + 17 + (i % 3) * 12, yy - 2, x + 35 + (i % 3) * 12, yy + 4), 200, 340,
-              fill=(52, 94, 130), width=1)
-    d.polygon([(x + 3, sea - 8), (x + 31, sea - 8), (x + 26, sea + 2), (x + 8, sea + 2)],
-              fill=(122, 98, 72))
-    d.line((x + 17, sea - 8, x + 17, sea - 19), fill=(162, 142, 112), width=2)
-    d.polygon([(x + 18, sea - 19), (x + 29, sea - 10), (x + 18, sea - 10)],
-              fill=(192, 172, 132))
-    d.ellipse((x + w - 13, sea - 10, x + w - 2, sea + 1), outline=(238, 130, 66), width=2)
-    d.ellipse((x + w - 10, sea - 7, x + w - 5, sea - 2), outline=(238, 130, 66), width=1)
+    _sky(d, box, (22, 28, 44), (12, 16, 26))
+    sea = y + h - 28
+    d.rectangle((x, sea, x + w - 1, y + h - 1), fill=(18, 46, 70))
+    for i in range(4):
+        d.arc((x + 2 + i * 24, sea - 2, x + 26 + i * 24, sea + 8),
+              200, 340, fill=(40, 82, 118))
+    d.ellipse((x + w - 22, y + 10, x + w - 8, y + 24), fill=(226, 228, 210))
+    d.ellipse((x + w - 22, y + 10, x + w - 14, y + 24), fill=(16, 20, 32))
+    d.polygon([(x + 10, sea - 4), (x + 58, sea - 4), (x + 50, sea + 4),
+               (x + 18, sea + 4)], fill=(122, 96, 68))
+    d.line((x + 34, sea - 4, x + 34, sea - 28), fill=(162, 142, 112), width=2)
+    d.polygon([(x + 35, sea - 28), (x + 54, sea - 8), (x + 35, sea - 8)],
+              fill=(198, 178, 138))
+    d.polygon([(x + 33, sea - 24), (x + 20, sea - 8), (x + 33, sea - 8)],
+              fill=(168, 148, 112))
+    for i in range(3):
+        d.line((x + 8 + i * 28, sea + 8, x + 24 + i * 28, sea + 8),
+               fill=(52, 96, 134))
 
 
 def art_thermo(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    cx, cy, r = x + w / 2 + 6, y + h / 2 + 4, 16
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(28, 54, 68), outline=(56, 98, 114))
-    for k in (-7, 0, 7):
-        d.arc((cx - r, cy - r + k, cx + r, cy + r + k), 205, 335, fill=(216, 96, 58),
-              width=1)
-    tx = x + 4
-    d.rounded_rectangle((tx, y + 2, tx + 7, y + h - 12), 3, outline=(192, 202, 212), width=1)
-    d.ellipse((tx - 3, y + h - 16, tx + 10, y + h - 3), outline=(192, 202, 212), width=1)
-    d.rectangle((tx + 2, y + 10, tx + 5, y + h - 10), fill=(228, 74, 54))
-    d.ellipse((tx - 1, y + h - 14, tx + 8, y + h - 5), fill=(228, 74, 54))
-    ly = y + 10
-    for i in range(0, w - 14, 5):
-        d.line((x + 12 + i, ly, x + min(15 + i, w), ly), fill=(236, 182, 76), width=1)
+    _sky(d, box, (34, 22, 24), (14, 12, 16))
+    for i in range(3):
+        d.arc((x + 44, y + 8 + i * 6, x + 96, y + 26 + i * 6), 200, 340,
+              fill=(150, 66, 44))
+    tx = x + 22
+    d.rounded_rectangle((tx, y + 8, tx + 12, y + h - 20), 6,
+                        outline=(196, 206, 216), width=2, fill=(22, 26, 34))
+    d.ellipse((tx - 6, y + h - 30, tx + 18, y + h - 6),
+              outline=(196, 206, 216), width=2, fill=(22, 26, 34))
+    d.rectangle((tx + 4, y + 16, tx + 8, y + h - 24), fill=(228, 74, 54))
+    d.ellipse((tx + 1, y + h - 26, tx + 11, y + h - 16), fill=(228, 74, 54))
+    for i in range(4):
+        yy = y + 18 + i * 10
+        d.line((tx + 14, yy, tx + 20, yy), fill=(200, 170, 110))
+    gx, gy = x + w - 24, y + h - 30
+    d.ellipse((gx - 14, gy - 14, gx + 14, gy + 14), fill=(30, 72, 96),
+              outline=(70, 130, 150))
+    d.arc((gx - 10, gy - 10, gx + 10, gy + 10), 30, 150, fill=(70, 140, 110))
+    d.line((gx - 12, gy + 2, gx + 12, gy + 2), fill=(70, 140, 110))
 
 
 def art_probe(img, box, color):
     d = ImageDraw.Draw(img)
     x, y, w, h = box
-    cx, cy = x + w / 2, y + h / 2 + 1
-    d.arc((x - 20, y + h - 12, x + 20, y + h + 38), 180, 360, fill=(74, 144, 204), width=2)
-    d.arc((x - 20, y + h - 12, x + 20, y + h + 38), 200, 340, fill=(44, 96, 146), width=1)
-    d.rectangle((cx - 6, cy - 8, cx + 6, cy + 8), fill=(98, 106, 120))
-    d.rectangle((cx - 6, cy - 8, cx + 6, cy - 4), fill=(152, 162, 178))
+    _sky(d, box, (10, 14, 26), (6, 8, 14))
+    for sx, sy in [(14, 14), (34, 8), (58, 18), (84, 10), (100, 22),
+                   (20, 30), (70, 30)]:
+        d.ellipse((x + sx, y + sy, x + sx + 2, y + sy + 2), fill=(196, 208, 226))
+    d.ellipse((x - 30, y + h - 24, x + w + 30, y + h + 56), fill=(30, 74, 110))
+    d.arc((x - 30, y + h - 24, x + w + 30, y + h + 56), 200, 340,
+          fill=(70, 130, 170), width=2)
+    cx, cy = x + w / 2, y + h / 2 - 6
+    d.rectangle((cx - 10, cy - 8, cx + 10, cy + 10), fill=(120, 128, 142))
+    d.rectangle((cx - 10, cy - 8, cx + 10, cy - 2), fill=(176, 184, 198))
+    d.arc((cx - 16, cy - 26, cx + 16, cy - 4), 200, 340,
+          fill=(206, 214, 226), width=2)
+    d.line((cx, cy - 12, cx, cy - 4), fill=(206, 214, 226), width=2)
     for sgn in (-1, 1):
-        px = cx + sgn * 8
-        d.rectangle((min(px, px + sgn * 15), cy - 6, max(px, px + sgn * 15), cy + 6),
-                    fill=(32, 46, 72), outline=(84, 124, 174))
-        for k in range(1, 3):
-            xx = px + sgn * k * 5
-            d.line((xx, cy - 6, xx, cy + 6), fill=(62, 94, 142))
-    d.arc((cx - 3, cy - 18, cx + 4, cy - 10), 0, 360, fill=(202, 210, 222))
-    d.line((cx, cy - 18, cx - 6, cy - 24), fill=(182, 192, 206))
+        px = cx + sgn * 12
+        d.polygon([(px, cy - 6), (px + sgn * 26, cy - 14),
+                   (px + sgn * 26, cy + 4), (px, cy + 8)],
+                  fill=(32, 48, 84), outline=(90, 130, 180))
+        for k in range(1, 4):
+            xx = px + sgn * k * 7
+            d.line((xx, cy - 9, xx, cy + 7), fill=(70, 104, 150))
+    d.line((cx, cy - 8, cx - 8, cy - 20), fill=(196, 204, 218))
+    d.ellipse((cx - 10, cy - 22, cx - 6, cy - 18), fill=(236, 120, 90))
 
 
 ART = {
@@ -490,6 +573,16 @@ def draw_art(img, name, box, color):
     return img
 
 
+def draw_art_scaled(img, name, box, color, src_w=392, src_h=184):
+    """Render art at its native size then resize to fit box."""
+    x, y, w, h = box
+    layer = Image.new("RGBA", (src_w, src_h), (0, 0, 0, 0))
+    ART[name](layer, (0, 0, src_w, src_h), color)
+    layer = layer.resize((w, h), Image.LANCZOS)
+    img.alpha_composite(layer, (int(x), int(y)))
+    return img
+
+
 # ---------------------------------------------------------------- data
 
 LEAD = dict(
@@ -502,81 +595,81 @@ LEAD = dict(
 BANDS = [
     ("EUROPE", [
         dict(art="atom", title="Nuclear deterrence pact",
-             summary="Paris, Copenhagen sign deal", src="REUTERS", chip="CONFIRMED",
-             region="EUROPE"),
+             summary="Paris, Copenhagen sign deal", why="First Europe nuclear pact",
+             src="REUTERS", chip="CONFIRMED", region="EUROPE"),
         dict(art="church", title="Pope decries arson",
-             summary="Settler attacks on churches", src="AP", chip="CONFIRMED",
-             region="EUROPE"),
+             summary="Settler attacks on churches", why="Holy sites under attack",
+             src="AP", chip="CONFIRMED", region="EUROPE"),
     ], [
-        ("Germany summons Russia envoy", "EUROPE"),
-        ("Russia summons UK and France", "EUROPE"),
-        ("EU curbs Russian tourist visas", "EUROPE"),
-        ("Norway removes Nobel chair", "EUROPE"),
-        ("EU: Meta failed on scam ads", "EUROPE"),
+        ("Berlin summons Russia", "EUROPE"),
+        ("Russia summons UK, Paris", "EUROPE"),
+        ("EU curbs Russian visas", "EUROPE"),
+        ("Norway drops Nobel chair", "EUROPE"),
+        ("EU: Meta failed on ads", "EUROPE"),
     ]),
     ("MIDDLE EAST", [
         dict(art="tanker", title="Tanker hits a mine",
-             summary="Blast and fire off Hormuz", src="REUTERS", chip="CONFIRMED",
-             region="MIDDLE EAST"),
+             summary="Blast and fire off Hormuz", why="Hormuz risk lifts oil prices",
+             src="REUTERS", chip="CONFIRMED", region="MIDDLE EAST"),
         dict(art="tents", title="Gaza tents hit by floods",
-             summary="20,000+ tents; children drown", src="AP", chip="REPORTED",
-             region="MIDDLE EAST"),
+             summary="20,000+ tents; children drown", why="Gaza floods deepen crisis",
+             src="AP", chip="REPORTED", region="MIDDLE EAST"),
     ], [
         ("Houthi debris hits Riyadh", "MIDDLE EAST"),
         ("Syria navy chief killed", "MIDDLE EAST"),
-        ("500 Gaza stabilisation troops", "MIDDLE EAST"),
+        ("500 stabilisation troops", "MIDDLE EAST"),
         ("Israel tests Arrow-4", "MIDDLE EAST"),
-        ("Eisenkot: Sunday deadline", "MIDDLE EAST"),
+        ("Eisenkot sets deadline", "MIDDLE EAST"),
     ]),
     ("AMERICAS", [
         dict(art="chart", title="Jobless claims: 181,000",
-             summary="Lowest weekly level since 1969", src="AP", chip="CONFIRMED",
-             region="NORTH AMERICA"),
-        dict(art="chip", title="Nvidia chips 'smuggled'",
-             summary="Huang: he believes so", src="REUTERS", chip="CLAIM",
-             region="NORTH AMERICA"),
+             summary="Lowest weekly level since 1969", why="Labor market stays tight",
+             src="AP", chip="CONFIRMED", region="NORTH AMERICA"),
+        dict(art="chip", title="US Senate probes Nvidia on chips",
+             summary="Huang says some chips reached China", why="Chip curbs test US-China",
+             src="REUTERS", chip="CLAIM", region="NORTH AMERICA"),
     ], [
         ("Bitcoin hits two-year low", "FINANCE"),
-        ("Court split on weapons bans", "NORTH AMERICA"),
-        ("Canada misses 2030 target", "NORTH AMERICA"),
-        ("BHP: $8.7bn Argentina copper", "LATIN AMERICA"),
-        ("Hasan execution cleared on appeal", "NORTH AMERICA"),
-        ("US Treasury cuts UBL over Iran sanctions", "FINANCE"),
+        ("Court split on arms bans", "NORTH AMERICA"),
+        ("Canada misses 2030 goal", "NORTH AMERICA"),
+        ("BHP: $8.7bn Argentina", "LATIN AMERICA"),
+        ("Hasan execution cleared", "NORTH AMERICA"),
+        ("Treasury cuts UBL on Iran", "FINANCE"),
     ]),
     ("ASIA-PACIFIC", [
         dict(art="parliament", title="India backs 850 seats",
-             summary="Upper house expands lower house", src="AFP", chip="CONFIRMED",
-             region="ASIA"),
+             summary="Upper house expands lower house", why="Largest lower house yet",
+             src="AFP", chip="CONFIRMED", region="ASIA"),
         dict(art="gavel", title="Ex-first lady jailed 5 yrs",
-             summary="South Korea's Kim Keon Hee", src="AFP", chip="CONFIRMED",
-             region="ASIA"),
+             summary="South Korea's Kim Keon Hee", why="First jailed ex-first lady",
+             src="AFP", chip="CONFIRMED", region="ASIA"),
     ], [
-        ("Kim Jong Un ends China visit", "ASIA"),
-        ("M5.3 quake in Queensland", "PACIFIC"),
+        ("Kim Jong Un leaves China", "ASIA"),
+        ("M5.3 quake Queensland", "PACIFIC"),
         ("37 dead in West Papua", "ASIA"),
-        ("Nepal: 3,915 declared dead", "ASIA"),
+        ("Nepal: 3,915 dead", "ASIA"),
     ]),
     ("AFRICA", [
         dict(art="walk", title="1,725 flee to Burundi",
-             summary="Congo fighting drives them out", src="UN", chip="",
-             region="AFRICA"),
+             summary="Congo fighting drives them out", why="Congo war drives exodus",
+             src="UN", chip="", region="AFRICA"),
         dict(art="boat", title="Mauritania toll: 224",
-             summary="Death toll rises to 224", src="AFP", chip="REPORTED",
-             region="AFRICA"),
+             summary="Death toll rises to 224", why="Sea route still deadly",
+             src="AFP", chip="REPORTED", region="AFRICA"),
     ], [
         ("Drone hits UN guesthouse", "AFRICA"),
     ]),
     ("PLANET & TECH", [
         dict(art="thermo", title="November breaches 2°C",
-             summary="+2.05°C, first month above 2", src="UN", chip="CONFIRMED",
-             region="CLIMATE"),
+             summary="+2.05°C, first month above 2", why="First 2C month on record",
+             src="UN", chip="CONFIRMED", region="CLIMATE"),
         dict(art="probe", title="Clipper passes Earth",
-             summary="Gravity assist at 20:14 UTC", src="AP", chip="",
-             region="SPACE"),
+             summary="Gravity assist at 20:14 UTC", why="Rare Earth flyby tests",
+             src="AP", chip="", region="SPACE"),
     ], [
-        ("El Nino strongest since 1950", "CLIMATE"),
-        ("Chess: game 8 drawn, 5-3", "GLOBAL"),
-        ("Gemini 4 Live: real-time AI", "GLOBAL"),
+        ("Record El Nino strength", "CLIMATE"),
+        ("Chess game 8 drawn 5-3", "GLOBAL"),
+        ("Gemini 4: real-time AI", "GLOBAL"),
     ]),
 ]
 
@@ -602,7 +695,7 @@ NUMBERS = [
     ("181K", "US jobless claims, 1969 low", True),
     ("3,915", "declared dead in Nepal", False),
     ("20,000+", "Gaza tents flooded", False),
-    ("+2.05°C", "November above pre-industrial", True),
+    ("+2.05°C", "Nov above pre-industrial", True),
     ("224", "Mauritania boat toll", False),
 ]
 
@@ -699,7 +792,7 @@ def build():
     f_sub = font(SANS_B, 13)
     spaced(d, (PAD + 2, 82), "THURSDAY · THE WORLD IN ONE DAY", f_sub, (208, 176, 112), 1.5)
     f_sub2 = font(SANS_B, 10)
-    spaced(d, (PAD + 2, 101), "36 STORIES · %d REGIONS · 13 ILLUSTRATED" % REGION_COUNT,
+    spaced(d, (PAD + 2, 101), "36 STORIES · %d REGIONS · 12 ILLUSTRATED" % REGION_COUNT,
            f_sub2, (128, 138, 152), 1.2)
 
     sx, sy, sd = 898, 16, 80
@@ -712,158 +805,137 @@ def build():
 
     d.line((PAD, 112, W - PAD, 112), fill=RULE)
 
-    # ---------------- left column
-    lx, lw = PAD, 392
-    lpanel = (lx, 120, lx + lw, 840)
-    draw_art(img, "kyiv", (lx, 120, lw, 184), RED)
+    # ---------------- lead banner
+    lpanel = (PAD, 120, W - PAD, 240)
+    draw_art_scaled(img, "kyiv", (PAD, 120, 256, 120), RED)
     d = ImageDraw.Draw(img)
-    d.rectangle((lx, 120, lx + lw, 304), outline=RULE, width=1)
-    rr(d, (lx + 8, 126, lx + 96, 140), 3, fill=(18, 12, 14))
-    text(d, (lx + 13, 129), "OBOLON, KYIV", font(SANS_B, 8), (252, 196, 156))
+    d.rectangle((PAD, 120, PAD + 256, 240), outline=RULE, width=1)
+    rr(d, (PAD + 8, 126, PAD + 96, 140), 3, fill=(18, 12, 14))
+    text(d, (PAD + 13, 129), "OBOLON, KYIV", font(SANS_B, 8), (252, 196, 156))
 
-    f_lead, lead_lines, llh = fit_block(LEAD["title"], SERIF_B, 34, 30, lw, 2, 1.04, "lead")
-    ly = 314
-    for ln in lead_lines:
-        text(d, (lx, ly), ln, f_lead, TEXT, panel=lpanel)
-        ly += llh
-    f_sum, sum_lines, slh = fit_block(LEAD["summary"], SANS, 13, 13, lw, 4, 1.24, "leadsum")
-    ly += 3
-    for ln in sum_lines:
-        text(d, (lx, ly), ln, f_sum, (206, 211, 219), panel=lpanel)
-        ly += slh
-    ly += 7
-    chip(d, lx, ly, "CONFIRMED", GREEN, panel=lpanel)
-    text(d, (lx + 76, ly + 1), "REUTERS · 3 DEC 2026", font(SANS_B, 8),
+    tx = PAD + 272
+    tmax = W - PAD - tx
+    f_lead = font(SERIF_B, 28)
+    text(d, (tx, 124), LEAD["title"], f_lead, TEXT, panel=lpanel)
+    f_sum = font(SANS, 13)
+    sum_lines = wrap(LEAD["summary"], f_sum, tmax)
+    sy2 = 160
+    for ln in sum_lines[:3]:
+        text(d, (tx, sy2), ln, f_sum, (206, 211, 219), panel=lpanel)
+        sy2 += 16
+    chip(d, tx, 200, "CONFIRMED", GREEN, panel=lpanel)
+    text(d, (tx + 76, 201), "REUTERS · 3 DEC 2026", font(SANS_B, 8),
          (132, 142, 156), panel=lpanel)
-    lead_end = ly + 14
+    if len(sum_lines) > 3:
+        ERRORS.append("LEADSUM wraps to %d > 3" % len(sum_lines))
 
-    ny = lead_end + 22
-    text(d, (lx, ny), "DAY IN NUMBERS", font(SANS_B, 13), GOLD, panel=lpanel)
-    d.line((lx + 124, ny + 8, lx + lw, ny + 8), fill=(82, 68, 44))
-    f_num = font(SANS_B, 22)
-    f_lab = font(SANS, 10)
-    ny += 20
-    half = lw // 2
+    # ---------------- numbers strip (left) + not-3-december box (right)
+    ny = 246
+    npanel = (PAD, ny, 642, 340)
+    text(d, (PAD, ny), "DAY IN NUMBERS", font(SANS_B, 13), GOLD, panel=npanel)
+    d.line((PAD + 124, ny + 8, 630, ny + 8), fill=(82, 68, 44))
+    f_num = font(SANS_B, 20)
+    f_lab = font(SANS, 9.5)
+    cell = 155
+    num_y = ny + 22
     for i, (num, lab, accent) in enumerate(NUMBERS):
-        col = i % 2
-        row = i // 2
-        cx = lx + col * half
-        cy = ny + row * 47
-        text(d, (cx, cy), num, f_num, (242, 198, 100) if accent else TEXT, panel=lpanel)
-        lab_lines = wrap(lab, f_lab, half - 12)
-        if len(lab_lines) > 2:
+        col = i % 4
+        row = i // 4
+        cx = PAD + col * cell
+        cy = num_y + row * 36
+        text(d, (cx, cy), num, f_num, (242, 198, 100) if accent else TEXT, panel=npanel)
+        lab_lines = wrap(lab, f_lab, cell - 10)
+        if len(lab_lines) > 1:
             ERRORS.append("NUMLABEL %r -> %d lines" % (lab, len(lab_lines)))
-        for j, ln in enumerate(lab_lines[:2]):
-            text(d, (cx, cy + 25 + j * 11), ln, f_lab, MUTED, panel=lpanel)
-    d.line((lx + half - 12, ny + 2, lx + half - 12, ny + 4 * 47 - 12), fill=(44, 50, 60))
-    num_end = ny + 4 * 47 - 6
+        text(d, (cx, cy + 22), lab_lines[0], f_lab, MUTED, panel=npanel)
+    d.line((642, ny + 2, 642, 338), fill=(44, 50, 60))
 
-    ty = max(num_end + 14, 692)
-    hh = 132
-    tpanel = (lx, ty, lx + lw, ty + hh)
+    tpanel = (654, ny, W - PAD, 340)
     rr(d, tpanel, 4, fill=(24, 17, 19), outline=(112, 50, 46), width=1)
-    text(d, (lx + 12, ty + 10), "NOT 3 DECEMBER", font(SANS_B, 12), (238, 122, 112),
+    text(d, (666, ny + 7), "NOT 3 DECEMBER", font(SANS_B, 12), (238, 122, 112),
          panel=tpanel)
-    d.line((lx + 122, ty + 18, lx + lw - 12, ty + 18), fill=(84, 40, 38))
-    text(d, (lx + 12, ty + 26), "Old news, wrongly dated - left out",
+    d.line((776, ny + 15, W - PAD - 12, ny + 15), fill=(84, 40, 38))
+    text(d, (666, ny + 22), "Old news, wrongly dated - left out",
          font(SANS, 9), (168, 140, 138), panel=tpanel)
     for i, (what, when) in enumerate(TRAPS):
-        yy = ty + 46 + i * 22
-        d.ellipse((lx + 13, yy + 4, lx + 18, yy + 9), fill=(122, 60, 56))
-        text(d, (lx + 25, yy), what, font(SANS, 11), (222, 210, 206), panel=tpanel)
-        text(d, (lx + lw - 14, yy), when, font(SANS_B, 11), (238, 132, 120),
+        col = i % 2
+        row = i // 2
+        ix = 666 + col * 166
+        iy = ny + 40 + row * 21
+        d.ellipse((ix, iy + 4, ix + 5, iy + 9), fill=(122, 60, 56))
+        text(d, (ix + 8, iy), what, font(SANS, 9.5), (222, 210, 206), panel=tpanel)
+        text(d, (ix + 160, iy), when, font(SANS_B, 9.5), (238, 132, 120),
              anchor="ra", panel=tpanel)
 
-    # ---------------- right column
-    rx, rw = 434, 568
-    colw = (rw - 16) // 2
-    textw = colw - 52
-    rpanel = (rx, 120, rx + rw, 840)
-    ry = 120
-    counts = {}
-    cards_total = 0
+    # ---------------- 12 scene cards, 3 columns x 4 rows
+    all_cards = [st for _, cards, _ in BANDS for st in cards]
+    colw = 318
+    gap = 12
+    CARD_H = 95
+    card_y = 344
+    for idx, st in enumerate(all_cards):
+        col = idx % 3
+        row = idx // 3
+        cx = PAD + col * (colw + gap)
+        cy = card_y + row * (CARD_H + 4)
+        cpanel = (cx, cy, cx + colw, cy + CARD_H)
+        rc = RC[st["region"]]
+        d.rounded_rectangle(cpanel, 4, fill=CARD, outline=(38, 46, 58), width=1)
+        d.rectangle((cx, cy + 8, cx + 3, cy + CARD_H - 8), fill=rc)
+        draw_art(img, st["art"], (cx + 7, cy + 6, 110, 83), rc)
+        d = ImageDraw.Draw(img)
 
-    for rname, cards, briefs in BANDS:
-        col = BAND_COLORS[rname]
-        n = len(cards) + len(briefs)
-        counts[rname] = n
-        cards_total += len(cards)
+        txx = cx + 125
+        tww = colw - 125 - 8
+        f_h = font(SANS_B, 17)
+        hl = wrap(st["title"], f_h, tww)
+        if len(hl) > 2:
+            ERRORS.append("CARDHEAD %r -> %d lines" % (st["title"], len(hl)))
+        yy = cy + 3
+        for ln in hl[:2]:
+            text(d, (txx, yy), ln, f_h, TEXT, panel=cpanel)
+            yy += 17
 
-        f_rh = font(SANS_B, 11)
-        spaced(d, (rx, ry), rname, f_rh, col, 1.6, panel=rpanel)
-        hw = tw(f_rh, rname) + len(rname) * 1.6
-        d.line((rx + hw + 8, ry + 7, rx + rw - 24, ry + 7), fill=(46, 54, 66))
-        text(d, (rx + rw, ry - 1), str(n), font(SANS_B, 11), col, anchor="ra",
-             panel=rpanel)
-        ry += 16
+        f_s = font(SANS, 13.5)
+        sl = wrap(st["summary"], f_s, tww)
+        if len(sl) > 2:
+            ERRORS.append("CARDSUM %r -> %d lines" % (st["summary"], len(sl)))
+        yy = cy + 38
+        for ln in sl[:2]:
+            text(d, (txx, yy), ln, f_s, (184, 194, 208), panel=cpanel)
+            yy += 14
 
-        CARD_H = 52
-        for i, st in enumerate(cards):
-            cx = rx + (i % 2) * (colw + 16)
-            cy = ry + (i // 2) * (CARD_H + 4)
-            cpanel = (cx, cy, cx + colw, cy + CARD_H)
-            d.rounded_rectangle(cpanel, 4, fill=CARD, outline=(38, 46, 58), width=1)
-            d.rectangle((cx, cy + 8, cx + 3, cy + CARD_H - 8), fill=col)
-            draw_art(img, st["art"], (cx + 8, cy + 9, 32, 32), col)
-            d = ImageDraw.Draw(img)
-            tx = cx + 48
-            f_h = fit_line(st["title"], SANS_B, 16, 14, textw, "head " + st["title"])
-            text(d, (tx, cy + 3), st["title"], f_h, TEXT, panel=cpanel)
-            f_s = fit_line(st["summary"], SANS, 13, 12, textw, "sum " + st["summary"])
-            text(d, (tx, cy + 21), st["summary"], f_s, (180, 190, 204), panel=cpanel)
-            f_src = font(SANS_B, 8)
-            text(d, (tx, cy + 39), st["src"], f_src, (122, 134, 150), panel=cpanel)
-            if st["chip"]:
-                chip(d, tx + tw(f_src, st["src"]) + 6, cy + 38, st["chip"],
-                     GREEN if st["chip"] == "CONFIRMED" else (232, 162, 84),
-                     panel=cpanel)
-        rows = (len(cards) + 1) // 2
-        ry += rows * (CARD_H + 4)
+        f_w = font(SANS_B, 11.5)
+        text(d, (txx, cy + 67), st["why"], f_w, (238, 196, 118), panel=cpanel)
 
-        f_b = font(SANS_B, 14)
-        ROW_H = 15
+        f_src = font(SANS_B, 8)
+        text(d, (txx, cy + 81), st["src"], f_src, (128, 140, 156), panel=cpanel)
+        if st["chip"]:
+            chip(d, txx + tw(f_src, st["src"]) + 6, cy + 80, st["chip"],
+                 GREEN if st["chip"] == "CONFIRMED" else (232, 162, 84),
+                 panel=cpanel)
 
-        rows = []
-        cur, curw = [], 0.0
-        for b, reg in briefs:
-            bw = tw(f_b, b) + 14
-            if bw > colw:
-                if cur:
-                    rows.append(("half", cur))
-                    cur, curw = [], 0.0
-                rows.append(("full", [(b, reg)]))
-            else:
-                if cur and curw + bw > rw:
-                    rows.append(("half", cur))
-                    cur, curw = [], 0.0
-                cur.append((b, reg))
-                curw += bw
-        if cur:
-            rows.append(("half", cur))
-
-        for kind, items in rows:
-            for i, (b, reg) in enumerate(items):
-                if kind == "full":
-                    bx = rx
-                else:
-                    bx = rx + i * (colw + 16)
-                by = ry
-                d.ellipse((bx + 1, by + 5, bx + 6, by + 10), fill=RC[reg])
-                text(d, (bx + 10, by), b, f_b, (216, 221, 229), panel=rpanel)
-                if tw(f_b, b) > (rw if kind == "full" else colw) - 10:
-                    ERRORS.append("BRIEF %r width %.1f overflow" % (b, tw(f_b, b)))
-            ry += ROW_H
-        ry += 7
-
-    right_end = ry
+    # ---------------- 24 briefs, 4 columns x 6 rows
+    all_briefs = [(b, reg) for _, _, briefs in BANDS for b, reg in briefs]
+    f_b = font(SANS_B, 15.5)
+    brief_y = 742
+    step = 246
+    bpanel = (PAD, brief_y, W - PAD, brief_y + 104)
+    for i, (b, reg) in enumerate(all_briefs):
+        col = i % 4
+        row = i // 4
+        bx = PAD + col * step
+        by = brief_y + row * 17
+        d.ellipse((bx + 1, by + 5, bx + 6, by + 10), fill=RC[reg])
+        text(d, (bx + 9, by), b, f_b, (216, 221, 229), panel=bpanel)
 
     # ---------------- world strip
-    wy = 846
+    wy = 848
     d.line((PAD, wy - 8, W - PAD, wy - 8), fill=(42, 50, 60))
-    draw_world(img, (PAD, wy, W - 2 * PAD, 46))
+    draw_world(img, (PAD, wy, W - 2 * PAD, 42))
     d = ImageDraw.Draw(img)
-    text(d, (PAD, wy + 50), "REGIONS", font(SANS_B, 8), (110, 122, 136))
-    f_lg = font(SANS_B, 10)
+    text(d, (PAD, wy + 46), "REGIONS", font(SANS_B, 8), (110, 122, 136))
+    f_lg = font(SANS_B, 7.5)
     GAP = 10
     rows, cur, curw = [], [], 0.0
     for rname, col in REGIONS:
@@ -878,7 +950,7 @@ def build():
         rows.append(cur)
     for ri, row in enumerate(rows):
         lx2 = PAD
-        ly2 = wy + 60 + ri * 13
+        ly2 = wy + 56 + ri * 12
         for rname, label, col, lw in row:
             d.rounded_rectangle((lx2, ly2 + 2, lx2 + 7, ly2 + 9), 1, fill=col)
             text(d, (lx2 + 11, ly2), label, f_lg, (216, 222, 231))
@@ -887,16 +959,17 @@ def build():
             ERRORS.append("LEGEND overflow %.1f" % (lx2 - (W - PAD)))
 
     # ---------------- footer
-    d.line((PAD, 952, W - PAD, 952), fill=(42, 50, 60))
-    text(d, (PAD, 962),
+    d.line((PAD, 942, W - PAD, 942), fill=(42, 50, 60))
+    text(d, (PAD, 952),
          "Every event reported Thursday 3 December 2026 - Reuters, AP, AFP, UN agencies",
          font(SANS, 10), (152, 162, 176))
-    text(d, (W - PAD, 962), "%d REGIONS · news-image-20261203" % REGION_COUNT,
+    text(d, (W - PAD, 952), "%d REGIONS · news-image-20261203" % REGION_COUNT,
          font(SANS, 9), (98, 106, 118), anchor="ra")
     d.rectangle((0, H - 4, W, H), fill=(58, 48, 32))
 
-    LOG.append("bands_end=%d world=%d total=%d cards=%d counts=%s"
-               % (right_end, wy, sum(counts.values()), cards_total, counts))
+    LOG.append("cards_end=%d briefs_end=%d world=%d total=%d cards=%d counts=%s"
+               % (card_y + 4 * (CARD_H + 4), brief_y + 96, wy, STORY_COUNT,
+                  len(all_cards), REGION_COUNTS))
     return img.convert("RGB")
 
 
